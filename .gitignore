@@ -1,0 +1,16 @@
+.claude/
+CLAUDE.md
+AGENTS.md
+.iway/
+*.skill
+skills/
+.cursor/
+.env
+bin/
+dist/
+/data/
+*.db
+*.db-*
+coverage.out
+/linkhub
+/linkhub.exe
