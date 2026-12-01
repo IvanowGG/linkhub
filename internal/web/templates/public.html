@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{.Profile.Name}}</title>
+  <meta name="description" content="{{.Profile.Bio}}">
+  <meta property="og:title" content="{{.Profile.Name}}">
+  <meta property="og:description" content="{{.Profile.Bio}}">
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/public.css">
+</head>
+<body class="theme-{{.Profile.Theme}}">
+  <div class="backdrop" aria-hidden="true"><span></span><span></span></div>
+  <main class="page">
+    <header class="profile">
+      <div class="avatar" aria-hidden="true">{{.Profile.Initials}}</div>
+      <h1>{{.Profile.Name}}</h1>
+      {{if .Profile.Bio}}<p class="bio">{{.Profile.Bio}}</p>{{end}}
+    </header>
+    <nav aria-label="Links">
+      <ul class="links">
+        {{range $i, $l := .Links}}
+        <li>
+          <a class="link" href="/go/{{$l.ID}}" rel="noopener">
+            <span class="icon" aria-hidden="true">{{if $l.Icon}}{{$l.Icon}}{{else}}↗{{end}}</span>
+            <span class="label">{{$l.Title}}</span>
+            <span class="host">{{$l.Host}}</span>
+          </a>
+        </li>
+        {{else}}
+        <li class="empty">No links yet.</li>
+        {{end}}
+      </ul>
+    </nav>
+    <footer class="made">Made with <a href="https://github.com/IvanowGG/linkhub">linkhub</a></footer>
+  </main>
+  {{if .Admin}}<a class="edit" href="/admin">✎ Edit page</a>{{end}}
+</body>
+</html>

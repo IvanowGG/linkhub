@@ -1,0 +1,124 @@
+{{define "admin.html"}}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Admin · linkhub</title>
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/admin.css">
+  <meta name="htmx-config" content='{"includeIndicatorStyles": false}'>
+  <script src="/static/theme.js"></script>
+  <script src="/static/htmx.min.js" defer></script>
+  <script src="/static/admin.js" defer></script>
+</head>
+<body hx-headers='{"X-CSRF-Token": "{{.Session.CSRF}}"}'>
+  <header class="top">
+    <a class="brand" href="/admin"><span class="brand-mark" aria-hidden="true">🔗</span> linkhub</a>
+    <nav class="nav">
+      <a href="/" target="_blank" rel="noopener">View page ↗</a>
+      <button class="icon" type="button" data-theme-toggle aria-label="Toggle light or dark theme">◐</button>
+      <form method="post" action="/logout"><input type="hidden" name="csrf" value="{{.Session.CSRF}}"><button class="linkbtn">Log out</button></form>
+    </nav>
+  </header>
+  <main class="admin">
+    <div class="col">
+      {{template "profile_form" .}}
+      {{template "links_panel" .}}
+    </div>
+    <aside class="preview-col" aria-label="Live preview">
+      <div class="phone">
+        <iframe src="/?preview=1" title="Live preview of your page" id="preview"></iframe>
+      </div>
+      <p class="muted small center">Live preview · updates as you edit</p>
+    </aside>
+  </main>
+</body>
+</html>
+{{end}}
+
+{{define "profile_form"}}
+<section class="card" id="profile">
+  <h2>Profile</h2>
+  {{if .ProfileError}}<p class="alert error" role="alert">{{.ProfileError}}</p>{{end}}
+  {{if .ProfileSaved}}<p class="alert ok" role="status">Profile saved.</p>{{end}}
+  <form class="form" hx-post="/admin/profile" hx-target="#profile" hx-swap="outerHTML">
+    <div class="row">
+      <label class="avatar-field">Avatar <input name="avatar" value="{{.Profile.Avatar}}" maxlength="4" placeholder="{{.Profile.Initials}}" aria-describedby="avatar-help"></label>
+      <label class="grow">Name <input name="name" value="{{.Profile.Name}}" maxlength="60" required></label>
+    </div>
+    <small id="avatar-help" class="muted">Avatar: an emoji or two letters (empty = your initials).</small>
+    <label>Bio <textarea name="bio" rows="2" maxlength="280">{{.Profile.Bio}}</textarea></label>
+    <fieldset class="themes">
+      <legend>Theme</legend>
+      {{range themes}}
+      <label class="theme-option theme-swatch-{{.ID}}">
+        <input type="radio" name="theme" value="{{.ID}}" {{if eq .ID $.Profile.Theme}}checked{{end}}>
+        <span class="swatch" aria-hidden="true"></span>
+        <span>{{.Name}}</span>
+      </label>
+      {{end}}
+    </fieldset>
+    <button class="btn primary">Save profile</button>
+  </form>
+</section>
+{{end}}
+
+{{define "links_panel"}}
+<section class="card" id="links-panel">
+  <div class="panel-head">
+    <h2>Links</h2>
+    <dl class="mini">
+      <div><dt>Links</dt><dd>{{len .Links}}</dd></div>
+      <div><dt>Clicks 7d</dt><dd>{{.Clicks7}}</dd></div>
+      <div><dt>Clicks 30d</dt><dd>{{.Clicks30}}</dd></div>
+    </dl>
+  </div>
+  <form class="add" hx-post="/admin/links" hx-target="#links-panel" hx-swap="outerHTML">
+    {{if .LinkError}}<p class="alert error" role="alert">{{.LinkError}}</p>{{end}}
+    <input name="icon" value="{{.Form.Icon}}" maxlength="4" placeholder="🙂" aria-label="Icon (emoji)" class="icon-input">
+    <input name="title" value="{{.Form.Title}}" maxlength="80" placeholder="Title" aria-label="Title" required>
+    <input name="url" value="{{.Form.URL}}" placeholder="https://…" aria-label="URL" required>
+    <button class="btn primary">Add</button>
+  </form>
+  <ol class="links" id="links" data-sortable>
+    {{range $i, $l := .Links}}{{template "link_row" (row $.Session $l $i (len $.Links))}}{{else}}<li class="empty muted">Add your first link above.</li>{{end}}
+  </ol>
+  <p class="muted small">Drag rows to reorder, or use the arrow buttons. Sparklines show clicks over the last 14 days.</p>
+</section>
+{{end}}
+
+{{define "link_row"}}
+<li class="link-row {{if not .Link.Visible}}hidden-link{{end}}" data-id="{{.Link.ID}}" draggable="true">
+  <span class="handle" aria-hidden="true">⋮⋮</span>
+  <span class="row-icon" aria-hidden="true">{{if .Link.Icon}}{{.Link.Icon}}{{else}}↗{{end}}</span>
+  <div class="row-main">
+    <strong>{{.Link.Title}}</strong>
+    <a class="muted small" href="{{.Link.URL}}" target="_blank" rel="noopener">{{.Link.Host}}</a>
+  </div>
+  <div class="row-stats" title="{{.Link.Clicks}} clicks in total">
+    {{spark .Link.Recent}}
+    <span><b>{{.Link.Clicks}}</b> {{plural .Link.Clicks "click" "clicks"}}</span>
+  </div>
+  <div class="row-actions">
+    <button class="btn icon-btn" hx-post="/admin/links/{{.Link.ID}}/move?dir=up" hx-target="#links-panel" hx-swap="outerHTML" aria-label="Move {{.Link.Title}} up" {{if .First}}disabled{{end}}>↑</button>
+    <button class="btn icon-btn" hx-post="/admin/links/{{.Link.ID}}/move?dir=down" hx-target="#links-panel" hx-swap="outerHTML" aria-label="Move {{.Link.Title}} down" {{if .Last}}disabled{{end}}>↓</button>
+    <button class="btn small" hx-post="/admin/links/{{.Link.ID}}/toggle" hx-target="closest li" hx-swap="outerHTML">{{if .Link.Visible}}Hide{{else}}Show{{end}}</button>
+    <button class="btn small" hx-get="/admin/links/{{.Link.ID}}/edit" hx-target="closest li" hx-swap="outerHTML">Edit</button>
+    <button class="btn small danger" hx-post="/admin/links/{{.Link.ID}}/delete" hx-target="#links-panel" hx-swap="outerHTML" hx-confirm="Delete “{{.Link.Title}}” and its click history?">Delete</button>
+  </div>
+</li>
+{{end}}
+
+{{define "link_edit"}}
+<li class="link-row editing" data-id="{{.Link.ID}}">
+  <form class="edit-form" hx-post="/admin/links/{{.Link.ID}}" hx-target="closest li" hx-swap="outerHTML">
+    {{if .Error}}<p class="alert error" role="alert">{{.Error}}</p>{{end}}
+    <input name="icon" value="{{.Link.Icon}}" maxlength="4" placeholder="🙂" aria-label="Icon" class="icon-input">
+    <input name="title" value="{{.Link.Title}}" maxlength="80" aria-label="Title" required>
+    <input name="url" value="{{.Link.URL}}" aria-label="URL" required>
+    <button class="btn primary small">Save</button>
+    <button class="btn small" type="button" hx-get="/admin/links/{{.Link.ID}}" hx-target="closest li" hx-swap="outerHTML">Cancel</button>
+  </form>
+</li>
+{{end}}

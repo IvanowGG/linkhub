@@ -1,0 +1,50 @@
+{{define "auth_head"}}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{.}} · linkhub</title>
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/admin.css">
+  <script src="/static/theme.js"></script>
+</head>
+<body class="auth-page">
+{{end}}
+
+{{define "setup.html"}}
+{{template "auth_head" "Set up"}}
+<main class="auth card">
+  <div class="logo-big" aria-hidden="true">🔗</div>
+  <p class="eyebrow">First run</p>
+  <h1>Set up your link page</h1>
+  <p class="muted">Create the admin account. This page closes once it exists.</p>
+  {{if .Error}}<p class="alert error" role="alert">{{.Error}}</p>{{end}}
+  <form method="post" action="/setup" class="form">
+    <label>Display name <input name="name" value="{{.Name}}" maxlength="60" required placeholder="Ada Lovelace"></label>
+    <label>Username <input name="username" value="{{.Username}}" autocomplete="username" minlength="3" maxlength="40" required></label>
+    <label>Password <small>(at least 10 characters)</small><input name="password" type="password" autocomplete="new-password" minlength="10" maxlength="72" required></label>
+    <label>Repeat password <input name="password2" type="password" autocomplete="new-password" minlength="10" maxlength="72" required></label>
+    <button class="btn primary">Create my page</button>
+  </form>
+</main>
+</body>
+</html>
+{{end}}
+
+{{define "login.html"}}
+{{template "auth_head" "Log in"}}
+<main class="auth card">
+  <div class="logo-big" aria-hidden="true">🔗</div>
+  <h1>Log in</h1>
+  {{if .Error}}<p class="alert error" role="alert">{{.Error}}</p>{{end}}
+  <form method="post" action="/login" class="form">
+    <label>Username <input name="username" value="{{.Username}}" autocomplete="username" required autofocus></label>
+    <label>Password <input name="password" type="password" autocomplete="current-password" required></label>
+    <button class="btn primary">Log in</button>
+  </form>
+  <p class="muted small"><a href="/">← Back to the page</a></p>
+</main>
+</body>
+</html>
+{{end}}
