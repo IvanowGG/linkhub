@@ -1,0 +1,14 @@
+services:
+  linkhub:
+    image: ghcr.io/ivanowgg/linkhub:latest
+    build: .
+    container_name: linkhub
+    restart: unless-stopped
+    env_file: .env
+    ports:
+      - "${LINKHUB_PORT:-8080}:8080"
+    volumes:
+      - linkhub-data:/data
+
+volumes:
+  linkhub-data:
